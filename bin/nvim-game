@@ -1,0 +1,28 @@
+#!/bin/sh
+# Starts the game: a clean Neovim that loads only the game, listening on a private
+# socket. Your own Neovim config and plugins are not used.
+set -e
+
+self=$0
+while [ -L "$self" ]; do
+  link=$(readlink "$self")
+  case $link in
+    /*) self=$link ;;
+    *) self=$(dirname "$self")/$link ;;
+  esac
+done
+root=$(cd "$(dirname "$self")/.." && pwd -P)
+
+nvim=${NVIM_GAME_NVIM:-nvim}
+if ! command -v "$nvim" >/dev/null 2>&1; then
+  echo "nvim-game: Neovim ('$nvim') is not on PATH." >&2
+  exit 1
+fi
+
+# mktemp -d makes the folder readable by you only, so only you can reach the socket.
+dir=$(mktemp -d "${TMPDIR:-/tmp}/nvim-game.XXXXXX")
+
+# Neovim takes this process over (exec), so a signal sent to the launcher reaches the game
+# itself and nothing is left waiting behind it. The game removes the folder when it ends.
+NVIM_GAME_SOCKET="$dir/nvim.sock" NVIM_GAME_RUN_DIR="$dir" \
+  exec "$nvim" --clean --listen "$dir/nvim.sock" -u "$root/game.lua" "$@"

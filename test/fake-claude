@@ -1,0 +1,20 @@
+#!/bin/sh
+# Stands in for the `claude` CLI in tests. Records each call (arguments and stdin) in
+# $FAKE_CLAUDE_DIR/calls/N and prints the next canned reply from
+# $FAKE_CLAUDE_DIR/replies/, lowest name first. With no reply left it fails, like a
+# CLI that is not logged in.
+dir=${FAKE_CLAUDE_DIR:?FAKE_CLAUDE_DIR is not set}
+mkdir -p "$dir/calls" "$dir/replies"
+n=$(ls "$dir/calls" | wc -l | tr -d ' ')
+{
+  printf 'ARGS:'
+  for a in "$@"; do printf ' [%s]' "$a"; done
+  printf '\nCWD: %s (%s entries)\nSTDIN:\n' "$(pwd)" "$(ls -A | wc -l | tr -d ' ')"
+  cat
+} > "$dir/calls/$n"
+# a slow answer, when a test asks for one
+[ -f "$dir/delay" ] && sleep "$(cat "$dir/delay")"
+next=$(ls "$dir/replies" | sort | head -1)
+[ -n "$next" ] || exit 1
+cat "$dir/replies/$next"
+rm "$dir/replies/$next"

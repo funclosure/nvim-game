@@ -1,0 +1,25 @@
+#!/bin/sh
+# Runs the test suites. No Claude calls: the tests use test/fake-claude.
+# Needs Neovim; the privacy check at the end also needs bun and is skipped without it.
+set -e
+cd "$(dirname "$0")/.."
+nvim=${NVIM_GAME_NVIM:-nvim}
+
+echo "== test/levels.lua: every built-in challenge, and the sandbox"
+"$nvim" --clean --headless -l test/levels.lua
+
+echo
+echo "== test/diff.lua: what gets marked in the buffer"
+"$nvim" --clean --headless -l test/diff.lua
+
+echo
+echo "== test/play.lua: the real game, played over its socket"
+"$nvim" --clean --headless -l test/play.lua
+
+echo
+if command -v bun >/dev/null 2>&1; then
+  echo "== test/privacy.test.ts: no personal details in any tracked file"
+  bun test test/privacy.test.ts
+else
+  echo "== test/privacy.test.ts: skipped (it needs bun)"
+fi

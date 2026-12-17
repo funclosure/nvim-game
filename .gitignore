@@ -1,0 +1,8 @@
+# your progress and Claude's challenges
+data/
+
+.DS_Store
+node_modules/
+.claude/worktrees/
+.claude/settings.local.json
+CLAUDE.local.md
